@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{ title }} · Neighborhood explorer</title>
+<style>{{ leaflet_css|safe }}</style><style>{{ css|safe }}</style>
+</head>
+<body>
+<header class="mast">
+  <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span> Neighborhood atlas</div>
+  <nav aria-label="Atlas tools"><button id="rankings-button">Rankings</button><button id="methods-button">Methodology</button></nav>
+</header>
+<main>
+  <aside>
+    <div class="intro"><div class="eyebrow">New York City <span> / </span> 2026 edition</div>
+      <h1>NYC affordability atlas<span>.</span></h1>
+      <p>Compare rent and transport at one household income across {{ count }} ranked neighborhoods or explore individual census tracts.</p>
+    </div>
+    <section class="budget-box" aria-labelledby="budget-heading">
+      <h2 id="budget-heading">Your household budget</h2>
+      <div class="income-entry"><label for="income-amount">Annual income<br><small>before tax</small></label>
+        <span class="amount"><span aria-hidden="true">$</span><input id="income-amount" type="number" min="1" step="1" value="75000" inputmode="numeric" aria-label="Annual household income in US dollars"></span></div>
+      <label class="sr" for="income-slider">Adjust annual household income</label>
+      <input type="range" id="income-slider" min="10000" max="300000" step="1000" value="75000">
+      <div class="range-ends"><span>$10,000</span><span>$300,000</span></div>
+      <div class="budget-options"><label>Monthly costs<select id="budget-basis"><option value="combined">Rent + transport</option><option value="rent">Rent only</option></select></label>
+        <label>Your ceiling<select id="budget-limit">{% for n in [20,25,30,35,40,45,50,60] %}<option value="{{ n }}" {% if n == 40 %}selected{% endif %}>{{ n }}%</option>{% endfor %}</select></label></div>
+      <button id="budget-view" aria-pressed="false">Map my budget <span aria-hidden="true">→</span></button>
+      <output id="budget-count" for="income-amount income-slider budget-basis budget-limit"></output>
+      <label class="budget-filter"><input type="checkbox" id="budget-filter"> Highlight areas within my ceiling on all layers</label>
+    </section>
+    <div id="nta-heading" class="layer-heading"><h2>Neighborhood measures</h2></div>
+    <section id="tract-tools" hidden>
+      <label for="tract-measure">Tract measure</label>
+      <select id="tract-measure"></select>
+      <p id="tract-scope"></p>
+    </section>
+    <div id="layers" role="group" aria-label="Map layers">
+      {% for layer in layers %}<button class="layer" data-key="{{ layer.key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">
+      <span class="marker"></span><span>{{ layer.label }}</span><span class="arrow" aria-hidden="true">→</span></button>{% endfor %}
+    </div>
+    <div class="sidebar-bottom"><span class="small-label">Coverage</span><p>2020 neighborhood and tract boundaries<br>ACS 2020–24 · City and state records</p></div>
+  </aside>
+  <section class="map-area" aria-label="Interactive neighborhood map">
+    <div class="map-top"><div class="geo-bar" role="group" aria-label="Map geography">
+      <span>Geography</span><button type="button" id="geo-nta" aria-pressed="true">Neighborhoods</button>
+      <button type="button" id="geo-tract" aria-pressed="false">Census tracts</button></div>
+    <div class="map-header"><div><div class="eyebrow">Mapped measure</div><h2 id="view-title"></h2></div>
+      <label class="search-label"><span class="sr">Find a neighborhood</span><select id="select-nta"><option value="">Find a neighborhood…</option></select></label>
+    </div>
+    </div>
+    <div class="map-wrap">
+      <div id="{{ map_id }}" aria-label="NYC choropleth. Select an area for its affordability profile." tabindex="0"></div>
+      <div class="map-tools"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="fit" aria-label="Fit all five boroughs" title="Fit all five boroughs">⌂</button></div>
+      <div class="north" aria-hidden="true">↑ N</div>
+    </div>
+    <section class="legend" aria-label="Map legend"><div class="legend-main"><h3 id="legend-title"></h3><div class="legend-bins" id="bins"></div></div>
+    <div class="legend-note"><p id="layer-note"></p><span id="neutral-key"><span class="neutral"></span> Outside ranking</span> <span id="over-key" hidden><i></i> Over your ceiling</span></div></section>
+  </section>
+</main>
+<dialog id="methods"><header><h2>How the atlas works</h2><button class="close" aria-label="Close methodology">×</button></header>
+<p>The index compares {{ count }} residential 2020 NTAs with at least 1,000 residents and usable rent and income estimates. All 262 polygons appear on the map. Gray areas sit outside the rankings.</p>
+<h3>Census tract detail</h3><p>The smaller polygons follow NYC’s official 2020 census tract boundaries. Select Census tracts for the citywide view, or use Explore census tracts in a neighborhood profile. Tract rent and income come directly from the 2020–24 ACS. A plus sign marks an open-ended estimate. The tract budget comparison checks your ceiling against the published rent margin of error while holding modeled transport fixed. You can inspect source IDs in each tract profile.</p>
+<h3>Your income scenario</h3><p>Use the slider or enter any positive whole-dollar annual household income. The same gross income applies to every neighborhood. The income share is monthly gross rent paid, plus modeled transport if selected, divided by one twelfth of that income. A share above 100% means those costs exceed gross monthly income. The remaining amount is before taxes and all other spending.</p>
+<p>The $75,000 starting income and 40% ceiling are adjustable examples. Color bands stay fixed as you move the slider. The highlight option also works on grocery, park, transit and housing-quality layers. Those sources measure access and conditions, and supply no household spending estimates for these categories.</p>
+<h3>Five parts of the index</h3><p>Housing carries 40% of the score, transport 20%, groceries 15%, dining and parks 10%, and housing quality 15%. Inputs are percentile-ranked across eligible neighborhoods. Monthly rent accounts directly for 13⅓% of the composite. Two other housing measures compare rent with local income and count rent-burdened renters. A neighborhood can rank highly with expensive housing when resident incomes and access to transit or amenities are high.</p>
+<h3>Reading the measures</h3><p>Rent estimates what existing tenants paid during the 2020–2024 ACS period. The rent-to-income ratio divides annualized rent by the neighborhood median income of all households, including owners. Each estimate is a weighted average of tract medians. Burden counts renters paying at least 30% of income in gross rent, among those with a computed share.</p>
+<p>Monthly transport assumes one representative worker per household. It combines &#36;{{ car }} × the share of households with a vehicle and &#36;{{ transit }} × the share of workers commuting by transit. These are scenario allowances.</p>
+<p>Chain tiers approximate grocery prices. Park access includes usable acreage within 0.25 mile of the neighborhood. Subway access includes complexes within 0.5 mile. Housing quality uses open HPD violations inspected January 1 through December 2, 2026, normalized by renter-occupied homes.</p>
+<p>The seven neighborhood measures divide eligible areas into five groups of roughly equal numbers of neighborhoods. The detail view reports the actual values. Positive rank shifts indicate a higher position than rent alone.</p>
+<h3>Sources</h3><p>NYC Department of City Planning · U.S. Census Bureau · MTA · NYS Agriculture and Markets · NYC DOHMH · NYS Liquor Authority · NYC Parks · NYC HPD. The spatial units and analytical inputs come from the 18 files in the project manifest.</p></dialog>
+<dialog id="rankings"><header><h2>Neighborhood rankings</h2><button class="close" aria-label="Close rankings">×</button></header>
+<label for="rank-type">Compare by</label><select id="rank-type"><option value="true_affordability_rank">Cost &amp; livability</option><option value="rent_only_rank">Rent only</option><option value="budget">Lowest share of my income</option><option value="gains">Hidden gems · largest gains</option><option value="losses">Cheap rent traps · largest declines</option></select>
+<p id="rank-description">Rank 1 is the highest composite score or the lowest rent paid. Select a neighborhood for its five-pillar profile.</p>
+<div class="rank-key"><span class="sample-index"></span>Index rank <span class="sample-rent"></span>Rent rank</div>
+<table><thead><tr id="rank-head"><th>Neighborhood</th><th class="plot-cell">1 → {{ count }}</th><th>Index rank</th><th>Rent rank</th><th>Shift</th></tr></thead><tbody id="rank-table"></tbody></table></dialog>
+<script id="features" type="application/json">{{ features|safe }}</script>
+<script id="tract-features" type="application/json">{{ tracts|safe }}</script>
+<script id="layer-data" type="application/json">{{ layers|tojson }}</script>
+<script>/* {{ license|safe }} */{{ leaflet|safe }}</script>
+<script>{{ init|safe }} const atlasMap = {{ map_id }}; {{ tract_js|safe }}
+{{ js|safe }}</script>
+</body></html>

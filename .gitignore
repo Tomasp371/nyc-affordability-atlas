@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Large raw & interim data files (reproducible via python src/ingest.py)
+data/raw/*.csv
+data/raw/*.geojson
+data/raw/census_acs2024_5yr/
+data/interim/*
+!data/raw/manifest.json
+!data/interim/.gitkeep
+!data/processed/.gitkeep
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
